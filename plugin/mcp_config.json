@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "agy-doctor-core": {
+      "command": "./bin/agy-doctor",
+      "args": ["serve"],
+      "cwd": "${PLUGIN_ROOT}"
+    }
+  }
+}

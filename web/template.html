@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AGY Doctor</title>
+  <style>
+    :root {
+      --bg-primary: var(--color-background-primary, #ffffff);
+      --bg-secondary: var(--color-background-secondary, #f6f7f9);
+      --bg-tertiary: var(--color-background-tertiary, #eef0f4);
+      --text-primary: var(--color-text-primary, #17191c);
+      --text-secondary: var(--color-text-secondary, #5a6270);
+      --text-tertiary: var(--color-text-tertiary, #7d8694);
+      --border-primary: var(--color-border-primary, #dfe3ea);
+      --border-secondary: var(--color-border-secondary, #ebedf2);
+      --danger-bg: var(--color-background-danger, #fdecec);
+      --danger-fg: var(--color-text-danger, #b42318);
+      --danger-bd: var(--color-border-danger, #f6c2be);
+      --warn-bg: var(--color-background-warning, #fef6e7);
+      --warn-fg: var(--color-text-warning, #9a5b13);
+      --warn-bd: var(--color-border-warning, #f4d8a3);
+      --ok-bg: var(--color-background-success, #eaf7ef);
+      --ok-fg: var(--color-text-success, #166534);
+      --ok-bd: var(--color-border-success, #b7e4c7);
+      --info-bg: var(--color-background-info, #edf4fe);
+      --info-fg: var(--color-text-info, #1d4ed8);
+      --info-bd: var(--color-border-info, #c3dafc);
+      --font-ui: var(--font-sans, "Segoe UI", system-ui, -apple-system, sans-serif);
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-secondary);
+      margin-bottom: 14px;
+    }
+
+    .title-group h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      color: var(--text-secondary);
+      font-size: 12px;
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 4px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .score-pill.good { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+    .score-pill.warn { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+    .score-pill.bad  { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-bd); }
+    .score-val { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .score-den { font-size: 11px; opacity: 0.75; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .toolbar input {
+      flex: 1 1 200px;
+      min-width: 160px;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    button {
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--bg-tertiary); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.primary {
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border-color: var(--text-primary);
+    }
+    button.primary:hover { opacity: 0.88; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .metric {
+      padding: 10px 12px;
+      border: 1px solid var(--border-secondary);
+      border-radius: var(--radius);
+      background: var(--bg-secondary);
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .metric-value {
+      margin-top: 2px;
+      font-size: 18px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border-primary);
+      margin-bottom: 12px;
+    }
+
+    .tab {
+      padding: 7px 12px;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .tab.active {
+      color: var(--text-primary);
+      border-bottom-color: var(--text-primary);
+    }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .chip.active {
+      background: var(--text-primary);
+      color: var(--bg-primary);
+      border-color: var(--text-primary);
+    }
+
+    .list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card {
+      padding: 11px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-primary);
+      background: var(--bg-primary);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .card-title {
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .badge.error   { background: var(--danger-bg); color: var(--danger-fg); border-color: var(--danger-bd); }
+    .badge.warning { background: var(--warn-bg); color: var(--warn-fg); border-color: var(--warn-bd); }
+    .badge.info    { background: var(--info-bg); color: var(--info-fg); border-color: var(--info-bd); }
+    .badge.ok      { background: var(--ok-bg); color: var(--ok-fg); border-color: var(--ok-bd); }
+    .badge.scope   { background: var(--bg-secondary); color: var(--text-secondary); border-color: var(--border-primary); }
+
+    .fix-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--ok-bd);
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+
+    .fix-banner-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .fix-log {
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border-primary);
+      background: var(--bg-secondary);
+      font-size: 12px;
+    }
+
+    .fix-log ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+    }
+
+    .msg {
+      margin: 4px 0;
+      color: var(--text-primary);
+    }
+
+    .hint {
+      margin: 4px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .path-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .path-link {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      cursor: pointer;
+      word-break: break-all;
+      background: none;
+      border: none;
+      padding: 0;
+      text-align: left;
+    }
+
+    .path-link:hover { color: var(--text-primary); background: none; }
+
+    .empty {
+      padding: 24px 12px;
+      text-align: center;
+      color: var(--text-secondary);
+      border: 1px dashed var(--border-primary);
+      border-radius: var(--radius);
+    }
+
+    .status-bar {
+      margin-top: 12px;
+      font-size: 11px;
+      color: var(--text-tertiary);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 480px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-group">
+      <h1>AGY Doctor</h1>
+      <p class="subtitle" id="subtitle">Zero-dependency Go diagnostics dashboard for Antigravity</p>
+    </div>
+    <div class="score-pill" id="score-pill">
+      <span class="score-val" id="score-val">--</span>
+      <span class="score-den">/ 100</span>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <input id="workspace-input" type="text" placeholder="Optional: workspace path to also audit .agents/ & GEMINI.md" />
+    <button id="refresh-btn" class="primary">Rescan</button>
+    <button id="attach-ctx-btn" class="hidden">Attach Summary</button>
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-label">Plugins</div>
+      <div class="metric-value" id="m-plugins">0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Skills</div>
+      <div class="metric-value" id="m-skills">0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Rules</div>
+      <div class="metric-value" id="m-rules">0</div>
+    </div>
+    <div class="metric">
+      <div class="metric-label">Issues (E / W)</div>
+      <div class="metric-value" id="m-issues">0 / 0</div>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" data-tab="findings">Findings</button>
+    <button class="tab" data-tab="plugins">Plugins</button>
+    <button class="tab" data-tab="skills">Skills</button>
+    <button class="tab" data-tab="rules">Rules</button>
+  </div>
+
+  <div class="filters" id="severity-filters">
+    <button class="chip active" data-sev="all">All</button>
+    <button class="chip" data-sev="error">Error</button>
+    <button class="chip" data-sev="warning">Warning</button>
+    <button class="chip" data-sev="info">Info</button>
+  </div>
+
+  <div class="fix-banner hidden" id="fix-banner">
+    <span id="fix-banner-text">Auto-fixable issues detected</span>
+    <div class="fix-banner-actions">
+      <button id="dry-run-btn">Preview Fix (Dry Run)</button>
+      <button id="apply-fix-btn" class="primary">Auto-Fix All</button>
+    </div>
+  </div>
+
+  <div class="fix-log hidden" id="fix-log"></div>
+
+  <div class="list" id="content-list">
+    <div class="empty">Loading diagnostics report...</div>
+  </div>
+
+  <div class="status-bar">
+    <span id="status-note">Safety boundary: strictly read-only on config.json</span>
+    <span id="scan-time"></span>
+  </div>
+
+  <script type="module">/* __INLINE_SCRIPT__ */</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="AGY Doctor Logo">
+  <!-- 預留約 10% 外邊距，高對比幾何風格，兼顧淺色與深色主題 -->
+  <rect x="14" y="14" width="100" height="100" rx="22" fill="#0F172A" stroke="#38BDF8" stroke-width="5"/>
+  <!-- 聽診／脈衝折線象徵即時健康診斷 -->
+  <path d="M30 68 H46 L55 44 L68 86 L78 58 L85 68 H98" fill="none" stroke="#38BDF8" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- 右上健康綠點 -->
+  <circle cx="94" cy="34" r="7" fill="#22C55E"/>
+</svg>

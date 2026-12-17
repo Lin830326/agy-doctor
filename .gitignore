@@ -1,0 +1,11 @@
+# Build outputs
+/dist/
+/plugin/bin/*.exe
+/plugin/bin/agy-doctor
+
+# Node dependencies (compiled dist HTML is committed or rebuilt via scripts/build.ps1)
+/web/node_modules/
+
+# OS / Editor
+.DS_Store
+Thumbs.db

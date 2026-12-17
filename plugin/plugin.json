@@ -1,0 +1,15 @@
+{
+  "name": "agy-doctor",
+  "displayName": "AGY Doctor (Go)",
+  "version": "0.2.0",
+  "description": "Zero-dependency single-binary Go diagnostic toolkit and MCP App side pane for auditing Antigravity plugins, skills, rules, and MCP configurations.",
+  "author": {
+    "name": "Lin830326"
+  },
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "Open the AGY Doctor side pane and audit my Antigravity plugins and skills",
+    "Check this workspace's .agents/ folder and GEMINI.md for collisions or config issues",
+    "Audit ./plugin and preview safe auto-fixes before publishing"
+  ]
+}
