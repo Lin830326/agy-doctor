@@ -64,6 +64,7 @@
       margin: 2px 0 0;
       color: var(--text-secondary);
       font-size: 12px;
+      word-break: break-all;
     }
 
     .score-pill {
@@ -100,6 +101,21 @@
       background: var(--bg-primary);
       color: var(--text-primary);
       font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .scope-pill {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      margin-bottom: 12px;
+      border-radius: var(--radius);
+      border: 1px solid var(--info-bd);
+      background: var(--info-bg);
+      color: var(--info-fg);
       font-size: 12px;
     }
 
@@ -266,6 +282,20 @@
       padding-left: 18px;
     }
 
+    .fix-section-failed {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--danger-bd);
+      background: var(--danger-bg);
+      color: var(--danger-fg);
+    }
+
+    .fix-section-skipped {
+      margin-top: 8px;
+      color: var(--text-secondary);
+    }
+
     .msg {
       margin: 4px 0;
       color: var(--text-primary);
@@ -337,6 +367,11 @@
       <span class="score-val" id="score-val">--</span>
       <span class="score-den">/ 100</span>
     </div>
+  </div>
+
+  <div class="scope-pill hidden" id="plugin-scope-pill">
+    <span id="plugin-scope-label">Single-plugin audit mode (isolated from global config)</span>
+    <button id="exit-plugin-mode-btn">Switch to Global / Workspace</button>
   </div>
 
   <div class="toolbar">

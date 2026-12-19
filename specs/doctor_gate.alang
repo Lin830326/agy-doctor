@@ -1,0 +1,72 @@
+; AGY Doctor Deterministic Safety & Scoring Gate (A-Lang Omega)
+; Formally verified with Z3 SMT and compiled to zero-dependency Go (internal/gate).
+(module "doctor_gate")
+
+; 1. Read boundary gate: prevents reading config.json (direct, symlink, or hardlink),
+;    path traversal outside sandboxed root, and OOM reads beyond byte cap.
+(rule read_boundary_gate
+  (inputs
+    (is_config_json bool)
+    (same_inode_as_config bool)
+    (within_root_boundary bool)
+    (file_size_bytes (int 0 1073741824))
+    (max_file_bytes (int 1 16777216)))
+  (require (not is_config_json) "E_READ_FORBIDDEN_CONFIG_JSON"
+    (note "Strictly forbidden from reading config.json"))
+  (require (not same_inode_as_config) "E_READ_FORBIDDEN_CONFIG_INODE"
+    (note "Strictly forbidden from reading hardlink/symlink aliasing config.json"))
+  (require within_root_boundary "E_READ_PATH_ESCAPES_ROOT"
+    (note "Target path must stay confined inside the authorized root directory"))
+  (require (<= file_size_bytes max_file_bytes) "E_READ_FILE_TOO_LARGE"
+    (note "File size exceeds safe memory cap")))
+
+; 2. Fix mutation gate: enforces read-only safety boundary, rejects symlinks/hardlinks
+;    aliasing config.json, enforces explicit apply and TOCTOU plan hash match when writing.
+(rule fix_mutation_gate
+  (inputs
+    (is_config_json bool)
+    (is_symlink bool)
+    (same_inode_as_config bool)
+    (within_root_boundary bool)
+    (file_size_bytes (int 0 1073741824))
+    (max_file_bytes (int 1 16777216))
+    (dry_run bool)
+    (explicit_apply bool)
+    (plan_hash_matched bool))
+  (require (not is_config_json) "E_FORBIDDEN_CONFIG_JSON"
+    (note "Security boundary strictly forbids modifying config.json"))
+  (require (not is_symlink) "E_FORBIDDEN_SYMLINK"
+    (note "Refuse to follow symlinks during auto-fix write operations"))
+  (require (not same_inode_as_config) "E_FORBIDDEN_CONFIG_INODE"
+    (note "Target shares inode with protected config.json (hardlink/symlink bypass blocked)"))
+  (require within_root_boundary "E_PATH_ESCAPES_ROOT"
+    (note "Write target escapes authorized plugin/workspace/config root"))
+  (require (<= file_size_bytes max_file_bytes) "E_FILE_TOO_LARGE"
+    (note "Refuse to rewrite oversized file beyond safe limit"))
+  (require (implies (not dry_run) explicit_apply) "E_EXPLICIT_APPLY_REQUIRED"
+    (note "Non-dry-run mutation requires explicit opt-in"))
+  (require (implies (not dry_run) plan_hash_matched) "E_TOCTOU_PLAN_MISMATCH"
+    (note "File state drifted between preview and apply; re-run dry-run preview")))
+
+; 3. Deterministic health score & CI strict exit policy
+(transform compute_health_score
+  (inputs
+    (error_count (int 0 1000))
+    (warn_count (int 0 1000))
+    (info_count (int 0 1000))
+    (strict_mode bool))
+  (outputs
+    (health_score (int 0 100))
+    (should_fail_exit bool))
+  (emit health_score
+    (if (>= (+ (scale_mul error_count 20 1 round_half_even)
+               (+ (scale_mul warn_count 7 1 round_half_even) info_count)) 100)
+      0
+      (- 100 (+ (scale_mul error_count 20 1 round_half_even)
+                (+ (scale_mul warn_count 7 1 round_half_even) info_count)))))
+  (emit should_fail_exit (or (> error_count 0) (and strict_mode (> warn_count 0))))
+  (ensures (>= health_score 0) "E_SCORE_UNDERFLOW")
+  (ensures (<= health_score 100) "E_SCORE_OVERFLOW")
+  (ensures (implies (> error_count 0) (<= health_score 80)) "E_ERROR_PENALTY_APPLIED")
+  (ensures (implies (and (= error_count 0) (= warn_count 0) (= info_count 0)) (= health_score 100)) "E_CLEAN_IS_100")
+  (ensures (implies (> error_count 0) should_fail_exit) "E_ERRORS_MUST_FAIL"))

@@ -11,6 +11,12 @@ const (
 	SeverityInfo    Severity = "info"
 )
 
+// ScopeMode 明確標示報告屬於全環境掃描或單一外掛掃描，避免 UI/CLI 誤混範圍。
+const (
+	ScopeModeEnvironment = "environment"
+	ScopeModePlugin      = "plugin"
+)
+
 // ScanOptions 控制掃描範圍；未指定時會使用系統預設路徑。
 type ScanOptions struct {
 	// GlobalConfigDir 預設為 ~/.gemini/config
@@ -22,8 +28,10 @@ type ScanOptions struct {
 // Report 是 agy-doctor 的完整診斷結果，供 CLI、MCP Tool 與 MCP App UI 共用。
 type Report struct {
 	GeneratedAt     time.Time    `json:"generatedAt"`
-	GlobalConfigDir string       `json:"globalConfigDir"`
+	ScopeMode       string       `json:"scopeMode"`
+	GlobalConfigDir string       `json:"globalConfigDir,omitempty"`
 	WorkspaceDir    string       `json:"workspaceDir,omitempty"`
+	PluginDir       string       `json:"pluginDir,omitempty"`
 	Summary         Summary      `json:"summary"`
 	Plugins         []PluginInfo `json:"plugins"`
 	Skills          []SkillInfo  `json:"skills"`
@@ -39,24 +47,26 @@ type Summary struct {
 	ErrorCount  int `json:"errorCount"`
 	WarnCount   int `json:"warnCount"`
 	InfoCount   int `json:"infoCount"`
-	HealthScore int `json:"healthScore"` // 0..100 綜合健康分數
+	HealthScore int `json:"healthScore"` // 0..100 綜合健康分數（由 A-Lang Z3 閘門計算）
 }
 
 // PluginInfo 記錄掃描到的單一 Antigravity Plugin 結構摘要。
 type PluginInfo struct {
-	Name             string   `json:"name"`
-	DirName          string   `json:"dirName"`
-	Scope            string   `json:"scope"` // "global" 或 "workspace"
-	Path             string   `json:"path"`
-	DisplayName      string   `json:"displayName,omitempty"`
-	Version          string   `json:"version,omitempty"`
-	Description      string   `json:"description,omitempty"`
-	DisabledByDefault bool    `json:"disabledByDefault,omitempty"`
-	HasHooks         bool     `json:"hasHooks"`
-	HasMCP           bool     `json:"hasMcp"`
-	MCPServers       []string `json:"mcpServers,omitempty"`
-	Skills           []string `json:"skills,omitempty"`
-	Rules            []string `json:"rules,omitempty"`
+	Name              string   `json:"name"`
+	DirName           string   `json:"dirName"`
+	Scope             string   `json:"scope"` // "global", "workspace", "local-target"
+	Path              string   `json:"path"`
+	ManifestPath      string   `json:"manifestPath,omitempty"`
+	DisplayName       string   `json:"displayName,omitempty"`
+	Version           string   `json:"version,omitempty"`
+	Description       string   `json:"description,omitempty"`
+	DisabledByDefault bool     `json:"disabledByDefault,omitempty"`
+	HasHooks          bool     `json:"hasHooks"`
+	HasMCP            bool     `json:"hasMcp"`
+	MCPServers        []string `json:"mcpServers,omitempty"`
+	Skills            []string `json:"skills,omitempty"`
+	Agents            []string `json:"agents,omitempty"`
+	Rules             []string `json:"rules,omitempty"`
 }
 
 // SkillInfo 記錄獨立或外掛內的 Skill 資訊。

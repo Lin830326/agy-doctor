@@ -15,22 +15,30 @@ import (
 	"io"
 	"log"
 	"os"
+	"time"
 
 	"google.golang.org/genai"
 	gaos_interactions "google.golang.org/genai/interactions/models/interactions"
 	"google.golang.org/genai/interactions/models/operations"
 )
 
+const maxStdinBytes = 4 * 1024 * 1024 // 4 MiB 安全讀取上限
+
 func main() {
-	rawReport, err := io.ReadAll(os.Stdin)
+	rawReport, err := io.ReadAll(io.LimitReader(os.Stdin, maxStdinBytes+1))
 	if err != nil {
 		log.Fatalf("讀取標準輸入失敗: %v", err)
 	}
 	if len(rawReport) == 0 {
 		log.Fatal("請先透過管線傳入 agy-doctor scan --json 的輸出內容")
 	}
+	if len(rawReport) > maxStdinBytes {
+		log.Fatalf("標準輸入超過 %d bytes 安全上限，請縮小掃描範圍", maxStdinBytes)
+	}
 
-	ctx := context.Background()
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
 	// 會自動讀取環境變數 GEMINI_API_KEY
 	client, err := genai.NewClient(ctx, nil)
 	if err != nil {

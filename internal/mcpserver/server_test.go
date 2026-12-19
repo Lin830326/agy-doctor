@@ -2,16 +2,15 @@ package mcpserver
 
 import (
 	"context"
+	"encoding/json"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// TestMCPServerEndToEnd 使用官方 SDK 內建的 InMemoryTransports 做端對端協定驗證：
-// 1. 驗證 tools/list 包含正確的 _meta（MCP App resourceUri + Antigravity aux_pane/global 入口）
-// 2. 驗證 resources/read 回傳 text/html;profile=mcp-app 與內嵌 HTML
-// 3. 驗證 tools/call 回傳文字摘要與 structuredContent
 func TestMCPServerEndToEnd(t *testing.T) {
 	ctx := context.Background()
 	srv := New("test")
@@ -30,7 +29,7 @@ func TestMCPServerEndToEnd(t *testing.T) {
 	}
 	defer clientSession.Close()
 
-	// 1. 驗證工具清單與 metadata
+	// 1. 驗證工具清單、metadata 與 ToolAnnotations
 	toolsRes, err := clientSession.ListTools(ctx, &mcp.ListToolsParams{})
 	if err != nil {
 		t.Fatalf("ListTools failed: %v", err)
@@ -39,17 +38,21 @@ func TestMCPServerEndToEnd(t *testing.T) {
 		t.Fatalf("expected 4 tools, got %d", len(toolsRes.Tools))
 	}
 
-	var foundDashboard bool
+	toolMap := make(map[string]*mcp.Tool)
 	for _, tool := range toolsRes.Tools {
-		if tool.Name == "agy_doctor_dashboard" {
-			foundDashboard = true
-			if tool.Meta["ui"] == nil || tool.Meta["com.google.antigravity/ui"] == nil {
-				t.Fatalf("dashboard tool missing MCP App or Antigravity UI metadata: %+v", tool.Meta)
-			}
-		}
+		toolMap[tool.Name] = tool
 	}
-	if !foundDashboard {
-		t.Fatal("agy_doctor_dashboard tool not registered")
+
+	dash := toolMap["agy_doctor_dashboard"]
+	if dash == nil || dash.Meta["ui"] == nil || dash.Meta["com.google.antigravity/ui"] == nil {
+		t.Fatalf("dashboard tool missing MCP App or Antigravity UI metadata: %+v", dash)
+	}
+	if dash.Annotations == nil || !dash.Annotations.ReadOnlyHint {
+		t.Fatalf("dashboard tool should declare ReadOnlyHint=true: %+v", dash.Annotations)
+	}
+	fixTool := toolMap["agy_doctor_fix"]
+	if fixTool == nil || fixTool.Annotations == nil || fixTool.Annotations.ReadOnlyHint {
+		t.Fatalf("fix tool should declare ReadOnlyHint=false: %+v", fixTool)
 	}
 
 	// 2. 驗證 MCP App 資源讀取
@@ -57,46 +60,102 @@ func TestMCPServerEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ReadResource failed: %v", err)
 	}
-	if len(res.Contents) != 1 {
-		t.Fatalf("expected 1 resource content, got %d", len(res.Contents))
-	}
-	if res.Contents[0].MIMEType != AppMIMEType {
-		t.Fatalf("expected MIME %q, got %q", AppMIMEType, res.Contents[0].MIMEType)
-	}
-	if !strings.Contains(res.Contents[0].Text, "AGY Doctor") {
-		t.Fatal("embedded HTML missing expected content")
+	if len(res.Contents) != 1 || res.Contents[0].MIMEType != AppMIMEType || !strings.Contains(res.Contents[0].Text, "AGY Doctor") {
+		t.Fatalf("unexpected dashboard resource content")
 	}
 
-	// 3. 驗證工具呼叫（使用空臨時目錄避免依賴宿主環境）
+	// 3. 建立單一測試外掛，驗證 agy_doctor_scan_plugin 範圍隔離（scopeMode=plugin, pluginDir!=empty, workspaceDir==empty）
 	tmp := t.TempDir()
-	callRes, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
-		Name: "agy_doctor_dashboard",
-		Arguments: map[string]any{
-			"globalConfigDir": tmp,
-		},
-	})
-	if err != nil {
-		t.Fatalf("CallTool failed: %v", err)
+	pluginDir := filepath.Join(tmp, "sample-plugin")
+	if err := os.MkdirAll(pluginDir, 0o755); err != nil {
+		t.Fatal(err)
 	}
-	if callRes.IsError {
-		t.Fatalf("unexpected tool error: %+v", callRes.Content)
-	}
-	if callRes.StructuredContent == nil {
-		t.Fatal("expected StructuredContent to be populated for MCP App UI")
+	manifestPath := filepath.Join(pluginDir, "plugin.json")
+	if err := os.WriteFile(manifestPath, []byte(`{"name":"sample-plugin","extraKey":1}`), 0o644); err != nil {
+		t.Fatal(err)
 	}
 
-	// 4. 驗證 agy_doctor_fix 工具呼叫（dryRun 模式）
-	fixRes, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
+	scanPluginRes, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "agy_doctor_scan_plugin",
+		Arguments: map[string]any{"pluginDir": pluginDir},
+	})
+	if err != nil || scanPluginRes.IsError || scanPluginRes.StructuredContent == nil {
+		t.Fatalf("agy_doctor_scan_plugin failed: err=%v res=%+v", err, scanPluginRes)
+	}
+	rawSC, _ := json.Marshal(scanPluginRes.StructuredContent)
+	var reportMap map[string]any
+	_ = json.Unmarshal(rawSC, &reportMap)
+	if reportMap["scopeMode"] != "plugin" || reportMap["pluginDir"] == "" {
+		t.Fatalf("expected scopeMode=plugin & pluginDir populated, got: %s", string(rawSC))
+	}
+	if _, hasWS := reportMap["workspaceDir"]; hasWS {
+		t.Fatalf("plugin scan must not leak pluginDir into workspaceDir: %s", string(rawSC))
+	}
+
+	// 4. 驗證 agy_doctor_fix 省略 dryRun 時預設為安全預覽（dryRun=true，不改檔）
+	defaultFixRes, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "agy_doctor_fix",
+		Arguments: map[string]any{"pluginDir": pluginDir},
+	})
+	if err != nil || defaultFixRes.IsError {
+		t.Fatalf("default agy_doctor_fix failed: err=%v res=%+v", err, defaultFixRes)
+	}
+	rawFix, _ := json.Marshal(defaultFixRes.StructuredContent)
+	var fixMap map[string]any
+	_ = json.Unmarshal(rawFix, &fixMap)
+	if fixMap["dryRun"] != true {
+		t.Fatalf("expected omitted dryRun to default to true, got: %s", string(rawFix))
+	}
+	planHash, _ := fixMap["planHash"].(string)
+	if planHash == "" {
+		t.Fatalf("expected planHash in dry-run response: %s", string(rawFix))
+	}
+	// 確認檔案未被改動
+	stillRaw, _ := os.ReadFile(manifestPath)
+	if !strings.Contains(string(stillRaw), "extraKey") {
+		t.Fatal("default omitted dryRun must NOT mutate disk")
+	}
+
+	// 5. 驗證顯式 dryRun=false + 錯誤 planHash 遭拒絕（TOCTOU 防護）
+	badApply, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
 		Name: "agy_doctor_fix",
 		Arguments: map[string]any{
-			"globalConfigDir": tmp,
-			"dryRun":          true,
+			"pluginDir":        pluginDir,
+			"dryRun":           false,
+			"expectedPlanHash": "0000000000000000",
 		},
 	})
-	if err != nil {
-		t.Fatalf("CallTool agy_doctor_fix failed: %v", err)
+	if err == nil && !badApply.IsError {
+		t.Fatalf("expected planHash mismatch error, got success: %+v", badApply)
 	}
-	if fixRes.IsError || fixRes.StructuredContent == nil {
-		t.Fatalf("unexpected agy_doctor_fix result: isError=%v structured=%v", fixRes.IsError, fixRes.StructuredContent)
+
+	// 6. 驗證顯式 dryRun=false + 正確 planHash 成功修復至 100 分
+	applyRes, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
+		Name: "agy_doctor_fix",
+		Arguments: map[string]any{
+			"pluginDir":        pluginDir,
+			"dryRun":           false,
+			"expectedPlanHash": planHash,
+		},
+	})
+	if err != nil || applyRes.IsError {
+		t.Fatalf("explicit agy_doctor_fix apply failed: err=%v res=%+v", err, applyRes)
+	}
+	afterRaw, _ := os.ReadFile(manifestPath)
+	if strings.Contains(string(afterRaw), "extraKey") {
+		t.Fatalf("expected extraKey to be removed after apply, got: %s", string(afterRaw))
+	}
+
+	// 7. 驗證 agy_doctor_refresh 支援 pluginDir 保持單外掛模式
+	refreshRes, err := clientSession.CallTool(ctx, &mcp.CallToolParams{
+		Name:      "agy_doctor_refresh",
+		Arguments: map[string]any{"pluginDir": pluginDir},
+	})
+	if err != nil || refreshRes.IsError {
+		t.Fatalf("agy_doctor_refresh(pluginDir) failed: err=%v res=%+v", err, refreshRes)
+	}
+	rawRef, _ := json.Marshal(refreshRes.StructuredContent)
+	if !strings.Contains(string(rawRef), `"scopeMode":"plugin"`) {
+		t.Fatalf("refresh lost plugin scopeMode: %s", string(rawRef))
 	}
 }

@@ -10,7 +10,7 @@ description: >-
 
 # AGY Doctor Skill
 
-Use the bundled `agy-doctor-core` MCP server to perform fast, read-only health audits of Antigravity environments without ever touching `config.json`.
+Use the bundled `agy-doctor-core` MCP server to perform fast, read-only health audits of Antigravity environments without ever touching `config.json` (protected by OS-level `os.OpenRoot`, `os.SameFile` inode checks, and an A-Lang Z3-verified mutation gate).
 
 ## When to use which tool
 
@@ -20,16 +20,19 @@ Use the bundled `agy-doctor-core` MCP server to perform fast, read-only health a
 
 2. **Pre-publish single plugin audit (`agy_doctor_scan_plugin`)**
    - Pass `pluginDir` (for example `./plugin`) to check a plugin repository under development for:
+     - Native manifests (`plugin.json`, `.antigravity-plugin/plugin.json`, `.gemini-plugin/plugin.json`)
      - Invalid JSONC or unknown top-level keys in `plugin.json`
-     - Missing or invalid relative `logo` paths
-     - Misplaced `hooks/hooks.json` (must be at plugin root `hooks.json`)
+     - Missing, invalid, or path-traversing relative `logo` paths
+     - Misplaced `hooks/hooks.json` (must be at plugin root `hooks.json`) and invalid hook regex matchers
      - Unexpanded `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` inside `mcp_config.json` `command`
      - Generic unprefixed MCP server names or deprecated `/sse` endpoints
      - Missing YAML frontmatter in `SKILL.md`
+     - Rule files exceeding the 24,000-byte per-file runtime cap
 
 3. **Safe auto-fix (`agy_doctor_fix`)**
-   - Always preview first with `dryRun: true` when modifying a user's workspace or plugin, then call with `dryRun: false` once confirmed.
-   - Safely fixes unambiguous issues (`PLUGIN_HOOKS_MISPLACED`, `PLUGIN_UNKNOWN_FIELD`, `PLUGIN_PROMPTS_LIMIT`, `PLUGIN_DESCRIPTION_MISSING`, `MCP_COMMAND_UNEXPANDED_VAR`, `SKILL_FRONTMATTER_MISSING`) while skipping human-judgment findings and never touching `config.json`.
+   - Defaults to `dryRun: true` (safe preview) and returns a `planHash`.
+   - Pass `dryRun: false` explicitly (optionally with `expectedPlanHash` from preview to guard against TOCTOU drift) once confirmed.
+   - Safely fixes unambiguous issues (`PLUGIN_HOOKS_MISPLACED`, `PLUGIN_UNKNOWN_FIELD`, `PLUGIN_PROMPTS_LIMIT`, `PLUGIN_DESCRIPTION_MISSING`, `PLUGIN_VERSION_MISSING`, leading `${PLUGIN_ROOT}/...` in `MCP_COMMAND_UNEXPANDED_VAR`, `SKILL_FRONTMATTER_MISSING`) via atomic writes while skipping human-judgment findings and never touching `config.json`.
 
 ## Follow-up workflow
 
