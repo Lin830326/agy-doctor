@@ -1,7 +1,7 @@
 {
   "name": "agy-doctor",
   "displayName": "AGY Doctor (Go)",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Zero-dependency single-binary Go diagnostic toolkit and MCP App side pane for auditing Antigravity plugins, skills, rules, and MCP configurations.",
   "author": {
     "name": "Lin830326"

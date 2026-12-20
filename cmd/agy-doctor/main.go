@@ -18,8 +18,8 @@ import (
 	"agy-doctor/internal/mcpserver"
 )
 
-// Version can be overridden at build time via -ldflags "-X main.Version=0.2.0".
-var Version = "0.2.0"
+// Version can be overridden at build time via -ldflags "-X main.Version=0.3.0".
+var Version = "0.3.0"
 
 func main() {
 	os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))

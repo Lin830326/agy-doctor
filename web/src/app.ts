@@ -90,7 +90,7 @@ interface Report {
   findings: Finding[];
 }
 
-const app = new App({ name: 'AGY Doctor', version: '0.2.0' }, {});
+const app = new App({ name: 'AGY Doctor', version: '0.3.0' }, {});
 
 let currentReport: Report | null = null;
 let currentScopeMode: 'environment' | 'plugin' = 'environment';

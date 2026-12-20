@@ -49,7 +49,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          VERSION="0.2.0"
+          VERSION="0.3.0"
           mkdir -p dist
           CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o "dist/agy-doctor_${VERSION}_windows_amd64.exe" ./cmd/agy-doctor
           CGO_ENABLED=0 GOOS=darwin  GOARCH=arm64 go build -trimpath -ldflags="-s -w -X main.Version=${VERSION}" -o "dist/agy-doctor_${VERSION}_darwin_arm64" ./cmd/agy-doctor
@@ -61,4 +61,4 @@ jobs:
       - name: Self-audit bundled plugin manifest (Linux runner)
         if: runner.os == 'Linux'
         shell: bash
-        run: ./dist/agy-doctor_0.2.0_linux_amd64 scan --plugin ./plugin --strict
+        run: ./dist/agy-doctor_0.3.0_linux_amd64 scan --plugin ./plugin --strict
