@@ -2,8 +2,21 @@
 
 **English** | [繁體中文](README.zh-TW.md)
 
+[![CI](https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Lin830326/agy-doctor?color=0b7285)](https://github.com/Lin830326/agy-doctor/releases/latest)
+[![Go](https://img.shields.io/badge/Go-0%20runtime%20deps-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Z3 Gate](https://img.shields.io/badge/Mutation%20Gate-A--Lang%20Z3-118d4f)](specs/doctor_gate.alang)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
+
 > Zero-dependency, single-binary **Google Antigravity Plugin + embedded MCP App side pane + CLI** for auditing and safely auto-fixing Antigravity customizations.  
 > Built with Go, the official [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk) (co-maintained with Google), and `//go:embed`.
+
+### What's New in v0.3.0
+- **Hardened `config.json` & filesystem boundaries**: Enforces root confinement with Go's `os.OpenRoot`, `os.SameFile` inode checks (blocks symlink/hardlink aliasing to `config.json`), atomic temp+sync+retry writes, and compile-time Z3-verified read/write & scoring gates ([`specs/doctor_gate.alang`](specs/doctor_gate.alang) → zero-dependency [`internal/gate`](internal/gate/doctor_gate.go)).
+- **Safe-by-default auto-fix + TOCTOU fencing**: MCP `agy_doctor_fix` defaults to `dryRun: true` preview; both CLI (`--plan-hash`) and MCP (`expectedPlanHash`) reject stale plans if files change between preview and apply.
+- **Strict single-plugin scope isolation (`ScopeMode` + `PluginDir`)**: Auditing a single plugin directory stays isolated across CLI, MCP server, and the embedded MCP App side pane so *Rescan* and *Auto-Fix* never escalate into `~/.gemini/config`.
+- **Expanded Antigravity coverage**: Supports nested plugin manifests (`.antigravity-plugin/plugin.json`, `.gemini-plugin/plugin.json`), standalone global/workspace `mcp_config.json` & `hooks.json` validation, and the `24,000`-byte rule size cap.
+- **Parser & build hardening**: Strict JSONC stripping, top-level YAML frontmatter edge-case parsing, idempotent MCP command rewrites, positional-argument rejection on CLI subcommands, concurrency mutex, and reproducible `CGO_ENABLED=0 -trimpath` builds with `SHA256SUMS.txt`.
 
 ![AGY Doctor interactive side pane audit and one-click auto-fix demo](docs/demo/agy-doctor-demo.gif)
 
@@ -80,11 +93,11 @@ flowchart LR
 # Audit a single plugin directory under development
 .\plugin\bin\agy-doctor.exe scan --plugin .\plugin --strict
 
-# Preview safe auto-fixes without writing any files
+# Preview safe auto-fixes without writing any files (returns a Plan Hash)
 .\plugin\bin\agy-doctor.exe fix --plugin .\your-plugin --dry-run
 
-# Apply safe auto-fixes
-.\plugin\bin\agy-doctor.exe fix --plugin .\your-plugin
+# Apply safe auto-fixes (optionally pin --plan-hash from dry-run to block TOCTOU drift)
+.\plugin\bin\agy-doctor.exe fix --plugin .\your-plugin --plan-hash <hash>
 ```
 
 ### 3. Install as an Antigravity Plugin (with Side Pane MCP App)
@@ -105,8 +118,8 @@ See [`examples/gemini-go/main.go`](examples/gemini-go/main.go) for a standalone 
 Download pre-built single-file binaries for Windows, macOS, and Linux from [GitHub Releases](https://github.com/Lin830326/agy-doctor/releases), or build them locally:
 
 ```powershell
-# Cross-compile Windows, macOS (arm64/amd64), and Linux (amd64/arm64) binaries into dist/
-.\scripts\release-matrix.ps1 -Version "0.2.0"
+# Cross-compile Windows, macOS (arm64/amd64), and Linux (amd64/arm64) binaries + SHA256SUMS.txt into dist/
+.\scripts\release-matrix.ps1 -Version "0.3.0"
 ```
 
 ## License

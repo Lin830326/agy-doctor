@@ -2,8 +2,21 @@
 
 [English](README.md) | **繁體中文**
 
+[![CI](https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Lin830326/agy-doctor?color=0b7285)](https://github.com/Lin830326/agy-doctor/releases/latest)
+[![Go](https://img.shields.io/badge/Go-0%20runtime%20deps-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Z3 Gate](https://img.shields.io/badge/Mutation%20Gate-A--Lang%20Z3-118d4f)](specs/doctor_gate.alang)
+[![License](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
+
 > 純 **Go** 打造的單檔零依賴 **Google Antigravity Plugin + MCP App（互動側邊欄）+ CLI** 診斷與安全自動修復工具。  
 > 使用 Google 共同維護的官方 [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk) 與 `//go:embed` 實作。
+
+### v0.3.0 安全與核心升級重點
+- **`config.json` 雙重邊界防護與 Z3 形式閘門**：以 Go `os.OpenRoot`、`os.SameFile` inode 比對（封鎖 symlink／hardlink 繞道讀寫 `config.json`）、原子化 temp+sync+retry 寫入，搭配編譯期 Z3 驗證之 [`specs/doctor_gate.alang`](specs/doctor_gate.alang)（編譯為零依賴 [`internal/gate`](internal/gate/doctor_gate.go)）守門。
+- **預設預覽（Dry-Run）＋ `planHash` 防 TOCTOU 漂移**：MCP `agy_doctor_fix` 預設 `dryRun: true`，CLI（`--plan-hash`）與 MCP（`expectedPlanHash`）在預覽與寫入之間若檔案變動即自動攔截。
+- **單一外掛嚴格範圍隔離（`ScopeMode` + `PluginDir`）**：從 CLI、MCP Server 到側邊欄 UI 全鏈鎖定單一外掛模式，點擊 *Rescan* 或 *Auto-Fix* 絕不會意外擴權改動全域 `~/.gemini/config`。
+- **完整支援 Antigravity 巢狀與獨立設定**：新增 `.antigravity-plugin/plugin.json`、`.gemini-plugin/plugin.json`、全域／工作區獨立 `mcp_config.json` 與 `hooks.json` 檢核，以及 `24,000` 位元組規則檔上限檢查。
+- **解析器與可重現建置強化**：嚴格 JSONC 去註解、YAML Frontmatter 邊界修正、冪等 MCP 指令改寫、CLI 非預期位置參數攔截、併發鎖，以及 `CGO_ENABLED=0 -trimpath`＋`SHA256SUMS.txt` 可重現打包。
 
 ![AGY Doctor 互動側邊欄掃描與一鍵自動修復實錄](docs/demo/agy-doctor-demo.gif)
 
@@ -31,13 +44,13 @@ Google Antigravity 底層核心引擎（`localharness`）本身就是 Go 編譯�
 # 一鍵建置、測試並跑官方 agy plugin validate --strict
 .\scripts\build.ps1
 
-# CLI 掃描與安全自動修復
+# CLI 掃描與安全自動修復（可搭配 --plan-hash 防止預覽後檔案漂移）
 .\plugin\bin\agy-doctor.exe scan --workspace . --strict
 .\plugin\bin\agy-doctor.exe fix --plugin .\your-plugin --dry-run
-.\plugin\bin\agy-doctor.exe fix --plugin .\your-plugin
+.\plugin\bin\agy-doctor.exe fix --plugin .\your-plugin --plan-hash <hash>
 
-# 五平台交叉編譯（Windows / macOS / Linux）
-.\scripts\release-matrix.ps1 -Version "0.2.0"
+# 五平台交叉編譯（Windows / macOS / Linux + SHA256SUMS.txt）
+.\scripts\release-matrix.ps1 -Version "0.3.0"
 ```
 
 也可以直接前往 [GitHub Releases](https://github.com/Lin830326/agy-doctor/releases) 下載已編譯好的各平台單檔執行檔。
