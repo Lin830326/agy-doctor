@@ -1,15 +1,40 @@
-# AGY Doctor (Go)
+<div align="center">
 
-**English** | [繁體中文](README.zh-TW.md)
+<h1>AGY Doctor (<code>agy-doctor</code>)</h1>
 
-[![CI](https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/Lin830326/agy-doctor?color=0b7285)](https://github.com/Lin830326/agy-doctor/releases/latest)
-[![Go](https://img.shields.io/badge/Go-0%20runtime%20deps-00ADD8?logo=go&logoColor=white)](go.mod)
-[![Z3 Gate](https://img.shields.io/badge/Mutation%20Gate-A--Lang%20Z3-118d4f)](specs/doctor_gate.alang)
-[![License](https://img.shields.io/badge/License-Apache--2.0-blue)](LICENSE)
+<p><b>Zero-dependency single-binary Go diagnostic toolkit, CLI, and embedded SEP-1865 MCP App side pane for auditing and safely auto-fixing Google Antigravity customizations.</b></p>
 
-> Zero-dependency, single-binary **Google Antigravity Plugin + embedded MCP App side pane + CLI** for auditing and safely auto-fixing Antigravity customizations.  
+<p>
+  <a href="#quick-start"><b>Quick Start</b></a> ·
+  <a href="#diagnostics--safe-auto-fix-never-touches-configjson"><b>Checks &amp; Auto-Fix</b></a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#state-loop--a-lang-%CF%89-ecosystem">Ecosystem</a> ·
+  <b>English</b> ·
+  <a href="README.zh-TW.md">繁體中文</a>
+</p>
+
+<p>
+  <a href="https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml"><img src="https://github.com/Lin830326/agy-doctor/actions/workflows/ci.yml/badge.svg" alt="CI"/></a>
+  <a href="https://github.com/Lin830326/agy-doctor/releases/latest"><img src="https://img.shields.io/github/v/release/Lin830326/agy-doctor?color=0b7285" alt="Latest Release"/></a>
+  <a href="go.mod"><img src="https://img.shields.io/badge/Go-0%20runtime%20deps-00ADD8?logo=go&logoColor=white" alt="Go 0 runtime deps"/></a>
+  <a href="specs/doctor_gate.alang"><img src="https://img.shields.io/badge/Mutation%20Gate-A--Lang%20Z3-118d4f" alt="Z3 Gate"/></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-blue" alt="License Apache-2.0"/></a>
+  <a href="https://github.com/Lin830326/state-loop"><img src="https://img.shields.io/badge/Ecosystem-State--Loop%20%C3%97%20A--Lang%20%CE%A9-118d4f" alt="State-Loop Ecosystem"/></a>
+</p>
+
+</div>
+
 > Built with Go, the official [`github.com/modelcontextprotocol/go-sdk`](https://github.com/modelcontextprotocol/go-sdk) (co-maintained with Google), and `//go:embed`.
+
+**Give this to your coding agent** (builds/runs `agy-doctor` in a dry-run first, never touching `config.json`):
+
+```text
+Clone https://github.com/Lin830326/agy-doctor, run `go test ./...` and `go build -o agy-doctor ./cmd/agy-doctor`, then run `./agy-doctor scan --workspace . --strict` and `./agy-doctor fix --plugin ./plugin --dry-run` to preview findings with a TOCTOU planHash.
+```
+
+![AGY Doctor interactive side pane audit and one-click auto-fix demo](docs/demo/agy-doctor-demo.gif)
+
+> Full 1280×720 H.264 MP4 recording: [`docs/demo/agy-doctor-demo.mp4`](docs/demo/agy-doctor-demo.mp4)
 
 ### What's New in v0.3.0
 - **Hardened `config.json` & filesystem boundaries**: Enforces root confinement with Go's `os.OpenRoot`, `os.SameFile` inode checks (blocks symlink/hardlink aliasing to `config.json`), atomic temp+sync+retry writes, and compile-time Z3-verified read/write & scoring gates ([`specs/doctor_gate.alang`](specs/doctor_gate.alang) → zero-dependency [`internal/gate`](internal/gate/doctor_gate.go)).
@@ -17,10 +42,6 @@
 - **Strict single-plugin scope isolation (`ScopeMode` + `PluginDir`)**: Auditing a single plugin directory stays isolated across CLI, MCP server, and the embedded MCP App side pane so *Rescan* and *Auto-Fix* never escalate into `~/.gemini/config`.
 - **Expanded Antigravity coverage**: Supports nested plugin manifests (`.antigravity-plugin/plugin.json`, `.gemini-plugin/plugin.json`), standalone global/workspace `mcp_config.json` & `hooks.json` validation, and the `24,000`-byte rule size cap.
 - **Parser & build hardening**: Strict JSONC stripping, top-level YAML frontmatter edge-case parsing, idempotent MCP command rewrites, positional-argument rejection on CLI subcommands, concurrency mutex, and reproducible `CGO_ENABLED=0 -trimpath` builds with `SHA256SUMS.txt`.
-
-![AGY Doctor interactive side pane audit and one-click auto-fix demo](docs/demo/agy-doctor-demo.gif)
-
-> Full 1280×720 H.264 MP4 recording: [`docs/demo/agy-doctor-demo.mp4`](docs/demo/agy-doctor-demo.mp4)
 
 ---
 
@@ -121,6 +142,23 @@ Download pre-built single-file binaries for Windows, macOS, and Linux from [GitH
 # Cross-compile Windows, macOS (arm64/amd64), and Linux (amd64/arm64) binaries + SHA256SUMS.txt into dist/
 .\scripts\release-matrix.ps1 -Version "0.3.0"
 ```
+
+## State-Loop × A-Lang Ω Ecosystem
+
+`agy-doctor` is part of the local-first, deterministic AI engineering & governance suite led by **[`State-Loop`](https://github.com/Lin830326/state-loop)**:
+
+| Project | Role | Stack |
+| :--- | :--- | :--- |
+| **[`State-Loop`](https://github.com/Lin830326/state-loop)** *(Flagship)* | `State over Action` + `Dual-Loop` execution & governance kernel (CaMeL taint masking `41.7% -> 0.0%` ASR, `0.07s` / `0-token` replay, `1s` SQLite rollback) | Node >= 24 (0 npm deps) · MCP |
+| **[`A-Lang Ω` (`alang`)](https://github.com/Lin830326/alang)** *(Language Core)* | Z3-verified policy, `.alang-cas` Merkle memory & A2A contract language emitting zero-dep WASM / TS / Py / Go / Rust 2021 (used by `agy-doctor` `specs/doctor_gate.alang`) | Go (0 deps) · 13 MCP tools |
+| **`agy-doctor`** *(This repo)* | Single-binary Google Antigravity plugin, CLI & embedded MCP App side pane with Z3 mutation gates and TOCTOU `--plan-hash` fencing | Go (0 runtime deps) · MCP App |
+| **[`a2a-alang-contract`](https://github.com/Lin830326/a2a-alang-contract)** | A2A v1.0 Extension on `a2aproject/a2a-go/v2` for secret-redacted Z3 negotiation & pure-Go Farkas refutation | Go 1.26+ · A2A v1.0 JSON-RPC |
+| **[`Phycord`](https://github.com/Lin830326/phycord)** | Zero-trust multi-window guardrails, Ed25519 capability tokens, sparse stage memory & biomimetic spatial navigation | Go (0 deps) · 15 MCP tools |
+| **[`gemini-cdp-chrome-mcp`](https://github.com/Lin830326/gemini-cdp-chrome-mcp)** | Zero-browser-token local Chrome CDP Gemini Web worker with A-Lang Z3 guardrails | Node >= 24 (0 npm deps) · MCP |
+| **[`ui-geometry-audit`](https://github.com/Lin830326/ui-geometry-audit)** | Screenshot-free Chrome/Edge CDP DOM geometry, floating-menu clipping & adversarial UI auditor | Node >= 24 (0 npm deps) · MCP |
+| **[`architect-skill`](https://github.com/Lin830326/architect-skill)** | Practitioner-persona `/architect` engineering skill with Execute-Before-Deliver verification | Markdown / `SKILL.md` |
+| **[`eng-toolkit`](https://github.com/Lin830326/eng-toolkit)** | Deterministic unit-checked engineering MCP gateway across 20 domains with SHA-256 provenance | Python >= 3.12 · MCP |
+| **[`tactile-html-editor`](https://github.com/Lin830326/tactile-html-editor)** | Single-file offline visual HTML editor & workbook-linked KPI binder | Single HTML · 0 deps |
 
 ## License
 
