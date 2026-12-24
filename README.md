@@ -9,6 +9,7 @@
   <a href="#diagnostics--safe-auto-fix-never-touches-configjson"><b>Checks &amp; Auto-Fix</b></a> ·
   <a href="#architecture">Architecture</a> ·
   <a href="#state-loop--a-lang-%CF%89-ecosystem">Ecosystem</a> ·
+  <a href="llms.txt"><code>llms.txt</code></a> ·
   <b>English</b> ·
   <a href="README.zh-TW.md">繁體中文</a>
 </p>
@@ -149,12 +150,12 @@ Download pre-built single-file binaries for Windows, macOS, and Linux from [GitH
 
 | Project | Role | Stack |
 | :--- | :--- | :--- |
-| **[`State-Loop`](https://github.com/Lin830326/state-loop)** *(Flagship)* | `State over Action` + `Dual-Loop` execution & governance kernel (CaMeL taint masking `41.7% -> 0.0%` ASR, `0.07s` / `0-token` replay, `1s` SQLite rollback) | Node >= 24 (0 npm deps) · MCP |
+| **[`State-Loop`](https://github.com/Lin830326/state-loop)** *(Flagship)* | `State over Action` + `Dual-Loop` execution & governance kernel (CaMeL taint masking `41.7% -> 0.0%` ASR, `0.07s` / `0-token` replay, `1s` SQLite rollback, `npx state-loop`) | Node >= 24 (0 npm deps) · 12 MCP tools |
 | **[`A-Lang Ω` (`alang`)](https://github.com/Lin830326/alang)** *(Language Core)* | Z3-verified policy, `.alang-cas` Merkle memory & A2A contract language emitting zero-dep WASM / TS / Py / Go / Rust 2021 (used by `agy-doctor` `specs/doctor_gate.alang`) | Go (0 deps) · 13 MCP tools |
 | **`agy-doctor`** *(This repo)* | Single-binary Google Antigravity plugin, CLI & embedded MCP App side pane with Z3 mutation gates and TOCTOU `--plan-hash` fencing | Go (0 runtime deps) · MCP App |
 | **[`a2a-alang-contract`](https://github.com/Lin830326/a2a-alang-contract)** | A2A v1.0 Extension on `a2aproject/a2a-go/v2` for secret-redacted Z3 negotiation & pure-Go Farkas refutation | Go 1.26+ · A2A v1.0 JSON-RPC |
 | **[`Phycord`](https://github.com/Lin830326/phycord)** | Zero-trust multi-window guardrails, Ed25519 capability tokens, sparse stage memory & biomimetic spatial navigation | Go (0 deps) · 15 MCP tools |
-| **[`gemini-cdp-chrome-mcp`](https://github.com/Lin830326/gemini-cdp-chrome-mcp)** | Zero-browser-token local Chrome CDP Gemini Web worker with A-Lang Z3 guardrails | Node >= 24 (0 npm deps) · MCP |
+| **[`Gemcast`](https://github.com/Lin830326/gemcast)** | Isolated local Chrome CDP Gemini Web worker with fail-closed DLP secret scanning and A-Lang Z3 guardrails *(formerly `gemini-cdp-chrome-mcp`)* | Node >= 24 (0 npm deps) · MCP |
 | **[`ui-geometry-audit`](https://github.com/Lin830326/ui-geometry-audit)** | Screenshot-free Chrome/Edge CDP DOM geometry, floating-menu clipping & adversarial UI auditor | Node >= 24 (0 npm deps) · MCP |
 | **[`architect-skill`](https://github.com/Lin830326/architect-skill)** | Practitioner-persona `/architect` engineering skill with Execute-Before-Deliver verification | Markdown / `SKILL.md` |
 | **[`eng-toolkit`](https://github.com/Lin830326/eng-toolkit)** | Deterministic unit-checked engineering MCP gateway across 20 domains with SHA-256 provenance | Python >= 3.12 · MCP |

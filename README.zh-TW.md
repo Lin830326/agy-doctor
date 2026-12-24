@@ -8,6 +8,7 @@
   <a href="#快速開始"><b>快速開始</b></a> ·
   <a href="#核心診斷與安全修復絕不碰觸-configjson"><b>診斷與修復項目</b></a> ·
   <a href="#state-loop--a-lang-%CF%89-生態系"><b>生態系</b></a> ·
+  <a href="llms.txt"><code>llms.txt</code></a> ·
   <a href="README.md">English</a> ·
   <b>繁體中文</b>
 </p>
@@ -81,12 +82,12 @@ Google Antigravity 底層核心引擎（`localharness`）本身就是 Go 編譯�
 
 | 專案 | 定位 | 技術棧 |
 | :--- | :--- | :--- |
-| **[`State-Loop`](https://github.com/Lin830326/state-loop)** *(旗艦主角)* | `State over Action` + `Dual-Loop` 交易執行與治理核心（CaMeL 污點遮罩 `41.7% -> 0.0%` ASR、`0.07s` / `0-token` 重播、`1s` SQLite 回滾） | Node >= 24 (0 npm 依賴) · MCP |
+| **[`State-Loop`](https://github.com/Lin830326/state-loop)** *(旗艦主角)* | `State over Action` + `Dual-Loop` 交易執行與治理核心（CaMeL 污點遮罩 `41.7% -> 0.0%` ASR、`0.07s` / `0-token` 重播、`1s` SQLite 回滾、`npx state-loop`） | Node >= 24 (0 npm 依賴) · 12 MCP 工具 |
 | **[`A-Lang Ω` (`alang`)](https://github.com/Lin830326/alang)** *(語言核心)* | Z3 形式驗證策略、`.alang-cas` Merkle 記憶與 A2A 契約語言，編譯為零依賴 WASM / TS / Py / Go / Rust 2021（驅動 `agy-doctor` 的 `specs/doctor_gate.alang`） | Go (0 依賴) · 13 MCP 工具 |
 | **`agy-doctor`** *(本倉庫)* | 單檔 Google Antigravity Plugin、CLI 與內嵌 MCP App 側邊欄，內建 Z3 寫入閘門與 TOCTOU `--plan-hash` 防漂移 | Go (0 執行期依賴) · MCP App |
 | **[`a2a-alang-contract`](https://github.com/Lin830326/a2a-alang-contract)** | 基於 `a2aproject/a2a-go/v2` 的 A2A v1.0 擴充協定，支援去機密化 Z3 談判與純 Go Farkas 反證 | Go 1.26+ · A2A v1.0 JSON-RPC |
 | **[`Phycord`](https://github.com/Lin830326/phycord)** | 零信任多視窗防護網、Ed25519 能力憑證、分階段稀疏記憶與仿生空間導航 | Go (0 依賴) · 15 MCP 工具 |
-| **[`gemini-cdp-chrome-mcp`](https://github.com/Lin830326/gemini-cdp-chrome-mcp)** | 零瀏覽器 Token 的本機 Chrome CDP Gemini Web 背景協作器與 A-Lang Z3 防護閘門 | Node >= 24 (0 npm 依賴) · MCP |
+| **[`Gemcast`](https://github.com/Lin830326/gemcast)** | 隔離本機 Chrome CDP Gemini Web 協作橋接器，內建 Fail-Closed DLP 掃描與 A-Lang Z3 閘門*（原名 `gemini-cdp-chrome-mcp`）* | Node >= 24 (0 npm 依賴) · MCP |
 | **[`ui-geometry-audit`](https://github.com/Lin830326/ui-geometry-audit)** | 免截圖 Chrome/Edge CDP DOM 幾何、浮層裁切與對抗式 UI 稽核器 | Node >= 24 (0 npm 依賴) · MCP |
 | **[`architect-skill`](https://github.com/Lin830326/architect-skill)** | 經實測驗證的 `/architect` 工程師人格技能，含交付前實跑驗證機制 | Markdown / `SKILL.md` |
 | **[`eng-toolkit`](https://github.com/Lin830326/eng-toolkit)** | 涵蓋 20 個領域、強制單位檢查與 SHA-256 溯源的確定性工程 MCP 閘道 | Python >= 3.12 · MCP |

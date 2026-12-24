@@ -1,0 +1,74 @@
+# AGY Doctor (`agy-doctor`) — `v0.3.0`
+
+> Zero-dependency single-binary Go diagnostic toolkit, CLI, and embedded SEP-1865 MCP App side pane for auditing and safely auto-fixing Google Antigravity plugins, skills, rules, hooks, and MCP configs.
+
+## Core Security & Runtime Guarantees
+
+- **Zero Runtime Dependencies**: Single Go binary (`//go:embed` bundles the `@modelcontextprotocol/ext-apps` UI HTML directly into the binary). No Python `venv` or Node.js runtime needed for end users.
+- **Strictly Never Reads or Mutates `config.json`**: Enforced via Go `os.OpenRoot`, `os.SameFile` inode checks (blocks symlink and hardlink aliasing to `config.json`), atomic temp+sync+retry writes, and compile-time Z3-verified gates (`specs/doctor_gate.alang` compiled to `internal/gate/doctor_gate.go`).
+- **Safe-by-Default Auto-Fix (`dryRun: true` + TOCTOU Fence)**:
+  - `agy_doctor_fix` defaults to `dryRun: true` preview and returns a `planHash`.
+  - Applying writes requires explicit opt-in (`--plan-hash` on CLI; `dryRun: false` + `expectedPlanHash` via MCP) and aborts on `E_TOCTOU_PLAN_MISMATCH` if files change between preview and apply.
+- **Single-Plugin Scope Isolation (`ScopeMode` + `PluginDir`)**: Auditing or fixing a single plugin directory stays confined to that folder across CLI, MCP tools, and the embedded side pane UI.
+
+## Quickstart Commands
+
+```powershell
+# Run Go unit + MCP E2E tests and vet
+go test -count=1 ./...
+go vet ./...
+
+# Build binary (Windows)
+go build -o agy-doctor.exe ./cmd/agy-doctor
+
+# Audit global ~/.gemini/config + current workspace (.agents/, GEMINI.md, AGENTS.md)
+./agy-doctor scan --workspace . --strict
+
+# Audit a single plugin folder before publishing
+./agy-doctor scan --plugin ./plugin --strict
+
+# Preview deterministic auto-fixes (returns Plan Hash without modifying files)
+./agy-doctor fix --plugin ./your-plugin --dry-run
+
+# Apply verified fixes pinned to the preview Plan Hash
+./agy-doctor fix --plugin ./your-plugin --plan-hash <hash>
+```
+
+## Diagnostic Checks
+
+- `PLUGIN_HOOKS_MISPLACED` (auto-fixable): `hooks/hooks.json` inside native plugin instead of plugin root `hooks.json`.
+- `MCP_COMMAND_UNEXPANDED_VAR` (auto-fixable): `${PLUGIN_ROOT}` / `${PLUGIN_DATA}` used in `mcp_config.json` `command` instead of `args`/`env`/`cwd`.
+- `PLUGIN_UNKNOWN_FIELD` (auto-fixable): Unknown top-level keys in `plugin.json` silently discarded by loader.
+- `PLUGIN_PROMPTS_LIMIT` (auto-fixable): More than 3 `suggestedPrompts` entries.
+- `PLUGIN_DESCRIPTION_MISSING` / `PLUGIN_VERSION_MISSING` (auto-fixable): Missing Marketplace metadata fields.
+- `SKILL_FRONTMATTER_MISSING` (auto-fixable): `SKILL.md` missing leading YAML `---` frontmatter.
+- `PLUGIN_NAME_COLLISION` (manual review): Duplicate global plugin `name` causing silent loader drop.
+- `MCP_NAME_UNPREFIXED` / `MCP_LEGACY_SSE` (manual review): Generic unprefixed MCP server keys or deprecated `/sse` endpoints.
+- Built-in support for Windows UTF-8 BOM (`0xEF 0xBB 0xBF`), nested manifests (`.antigravity-plugin/plugin.json`, `.gemini-plugin/plugin.json`), JSONC stripping, and the `24,000`-byte rule size cap.
+
+## MCP Server & Embedded SEP-1865 App (`internal/mcpserver/server.go`)
+
+- Resource: `ui://agy-doctor/dashboard.html` (`text/html;profile=mcp-app`)
+- `agy_doctor_dashboard`: Audit global/workspace/plugin customizations and open the interactive MCP App side pane (`aux_pane` & `global` entrypoints).
+- `agy_doctor_scan_plugin`: Audit a single Antigravity plugin folder (`pluginDir`) before publishing.
+- `agy_doctor_fix`: Preview (`dryRun: true` default) or apply deterministic auto-fixes with optional `expectedPlanHash` TOCTOU protection.
+- `agy_doctor_refresh`: App-only (`visibility: ["app"]`) dashboard refresh endpoint.
+
+## Canonical References
+
+- [README.md](README.md) ([繁體中文](README.zh-TW.md)): Overview, architecture diagram, diagnostics matrix, and release instructions.
+- [specs/doctor_gate.alang](specs/doctor_gate.alang): Z3-verified `read_boundary_gate`, `fix_mutation_gate`, and `compute_health_score` policy.
+- [internal/gate/doctor_gate.go](internal/gate/doctor_gate.go): Generated zero-dependency Go gate implementation.
+- [examples/gemini-go/main.go](examples/gemini-go/main.go): Piping `agy-doctor scan --json` into Google's official `google.golang.org/genai` Interactions API.
+
+## Companion Ecosystem (State-Loop x A-Lang Omega)
+
+- [State-Loop (`state-loop`)](https://github.com/Lin830326/state-loop): Zero-dep Node >= 24 (`node:sqlite`, `Worker --permission`, CaMeL taint masking) tool firewall, skill auditor, and 12-tool governance kernel (`npx state-loop`).
+- [A-Lang Omega (`alang`)](https://github.com/Lin830326/alang): Z3 formal-verification rule language & compiler emitting zero-dep WASM, TS, Python, Go, and Rust 2021.
+- [Gemcast (`gemcast`)](https://github.com/Lin830326/gemcast): Isolated local Chrome CDP Gemini Web bridge with fail-closed DLP secret scanning and A-Lang Z3 gates (formerly `gemini-cdp-chrome-mcp`).
+- [Phycord (`phycord`)](https://github.com/Lin830326/phycord): Zero-trust multi-window guardrails, sparse stage memory, and Ed25519 approval gates in single-binary Go.
+- [A2A Verifiable Contract (`a2a-alang-contract`)](https://github.com/Lin830326/a2a-alang-contract): A2A v1.0 extension reference implementation on `a2aproject/a2a-go/v2` with pure-Go Farkas refutation.
+- [UI Geometry Audit (`ui-geometry-audit`)](https://github.com/Lin830326/ui-geometry-audit): Screenshot-free Chrome/Edge CDP DOM geometry & causal functional UI auditor.
+- [Architect Skill (`architect-skill`)](https://github.com/Lin830326/architect-skill): High-stakes `/architect` skill with Execute-Before-Deliver verification.
+- [eng-toolkit (`eng-toolkit`)](https://github.com/Lin830326/eng-toolkit): Deterministic unit-checked engineering MCP gateway across 20 domains.
+- [tactile-html-editor (`tactile-html-editor`)](https://github.com/Lin830326/tactile-html-editor): Single-file offline visual HTML editor & workbook-linked KPI binder.
